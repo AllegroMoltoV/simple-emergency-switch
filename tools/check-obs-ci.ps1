@@ -9,10 +9,12 @@ try {
         Start-Sleep -Milliseconds 500
         $Instance.Refresh()
         if ($Instance.HasExited) { throw 'Unexpected OBS exit' }
-        $started = Select-String -Path "$config/logs/*.txt" -SimpleMatch 'Startup complete' -Quiet -ErrorAction SilentlyContinue
+        $started = (Test-Path -LiteralPath "$config/logs" -PathType Container) -and
+            (Select-String -Path "$config/logs/*.txt" -SimpleMatch 'Startup complete' -Quiet -ErrorAction SilentlyContinue)
     } until (($started -and $Instance.MainWindowHandle -ne 0) -or [DateTime]::UtcNow -ge $deadline)
-    if (!$started -or !$Instance.CloseMainWindow() -or !$Instance.WaitForExit(30000) -or $Instance.ExitCode -ne 0) {
-        throw 'OBS start or shutdown failed'
+    if (!$started) { throw 'OBS did not log startup completion within 60 seconds' }
+    if (!$Instance.CloseMainWindow() -or !$Instance.WaitForExit(30000) -or $Instance.ExitCode -ne 0) {
+        throw 'OBS shutdown failed'
     }
     $saved = @(Get-ChildItem "$config/basic/scenes" -Filter '*.json')
     if ($saved.Count -ne 1) { throw 'Expected one clean scene collection' }
