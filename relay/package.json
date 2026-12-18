@@ -1,0 +1,23 @@
+{
+  "name": "simple-emergency-switch-relay",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node ../tools/dev.mjs",
+    "test": "node --test --test-concurrency=1 *.test.mjs",
+    "check": "tsc --noEmit",
+    "deploy": "wrangler deploy --config wrangler.jsonc",
+    "home": "node receiver.mjs",
+    "simulator": "node ../tools/simulator.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261216.1",
+    "miniflare": "^5.20261210.1",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.175.0"
+  },
+  "dependencies": {
+    "ws": "^8.23.3"
+  }
+}

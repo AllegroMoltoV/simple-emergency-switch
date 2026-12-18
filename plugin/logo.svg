@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128">
+  <title>Simple Emergency Switch</title>
+  <rect width="128" height="128" rx="29" fill="#ffce60"/>
+  <path fill="#252335" d="M59 12Q64 4 69 12L93 51Q97 59 88 59H40Q31 59 35 51Z"/>
+  <path stroke="#ffffff" stroke-width="7" stroke-linecap="round" d="M64 25v12"/>
+  <circle cx="64" cy="48" r="3.8" fill="#ffffff"/>
+  <g stroke="#252335" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" fill="none">
+    <rect x="11" y="74" width="32" height="30" rx="5" fill="#ffffff"/>
+    <path d="M50 84h14v-8l15 13-15 13v-8H50Z" stroke="none" fill="#252335"/>
+    <rect x="85" y="74" width="32" height="30" rx="5" fill="#252335" stroke="#252335"/>
+    <path d="M92 89h18" stroke="#ffffff" stroke-width="5"/>
+  </g>
+</svg>

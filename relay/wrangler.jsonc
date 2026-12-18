@@ -1,0 +1,34 @@
+{
+  "name": "simple-emergency-switch",
+  "main": "index.ts",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": { "VIEWERS_PER_SOURCE": "5" },
+  "ratelimits": [
+    {
+      "name": "VIEWER_RATE",
+      "namespace_id": "72643101",
+      "simple": { "limit": 25, "period": 10 }
+    }
+  ],
+  "observability": {
+    "enabled": false
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "HUB",
+        "class_name": "Relay"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "initial",
+      "new_sqlite_classes": [
+        "Relay"
+      ]
+    }
+  ]
+}

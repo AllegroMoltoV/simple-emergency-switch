@@ -1,0 +1,31 @@
+{
+  "name": "simple-emergency-switch-test",
+  "main": "test-worker.ts",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {
+    "enabled": false
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "HUB",
+        "class_name": "TestRelay"
+      },
+      {
+        "name": "SOURCE",
+        "class_name": "MockSource"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "initial",
+      "new_sqlite_classes": [
+        "TestRelay",
+        "MockSource"
+      ]
+    }
+  ]
+}

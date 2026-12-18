@@ -1,0 +1,108 @@
+name: Check and prepare Windows release
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      obs_test:
+        description: Run the isolated portable OBS test on the Windows runner
+        required: false
+        type: boolean
+        default: false
+  push:
+    tags: ['v0.*']
+permissions:
+  contents: read
+jobs:
+  relay:
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24.14.0
+      - run: npm --prefix relay ci
+      - run: npm --prefix relay run check
+      - run: npm --prefix relay test
+  plugin:
+    if: github.event.repository.visibility == 'public'
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Validate the release tag before building
+        if: github.event_name == 'push'
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_NAME -cnotmatch '^v0\.[0-9]+\.[0-9]+$') { throw 'Expected a v0.x.y tag' }
+          git merge-base --is-ancestor HEAD refs/remotes/origin/main
+          if ($LASTEXITCODE -ne 0) { throw 'Tag is outside main' }
+      - run: cmake -S . -B build -A x64
+      - run: cmake --build build --config Release
+      - run: cmake --install build --config Release --prefix build/package
+      - name: Check Windows release archive
+        id: package
+        shell: pwsh
+        run: |
+          $version = (Get-Content relay/package.json -Raw | ConvertFrom-Json).version
+          if ($version -notmatch '^0\.[0-9]+\.[0-9]+$' -or
+              !( (Get-Content build/CMakeCache.txt) -ccontains "CMAKE_PROJECT_VERSION:STATIC=$version" )) { throw 'Version mismatch' }
+          if ($env:GITHUB_EVENT_NAME -eq 'push' -and "v$version" -cne $env:GITHUB_REF_NAME) { throw 'Tag mismatch' }
+          $archive = "build/simple-emergency-switch-$version-windows-x64.zip"
+          ./tools/package.ps1 -Package build/package -Archive $archive
+          "archive=$archive" >> $env:GITHUB_OUTPUT
+      - name: Verify the installed module in an isolated OBS profile
+        if: github.event_name == 'push' || inputs.obs_test
+        env:
+          SES_RUNNER: ${{ runner.environment }}
+          ARCHIVE: ${{ steps.package.outputs.archive }}
+        timeout-minutes: 6
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'ses-portable'
+          ./tools/prepare-obs-ci.ps1 -Root $root -Archive $env:ARCHIVE
+          $bin = Join-Path $root 'bin/64bit'
+          $obs = Start-Process -FilePath "$bin/obs64.exe" -ArgumentList '--portable' -WorkingDirectory $bin -PassThru
+          ./tools/check-obs-ci.ps1 -Root $root -Instance $obs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push'
+        with:
+          name: windows-zip
+          path: ${{ steps.package.outputs.archive }}
+          if-no-files-found: error
+          retention-days: 3
+  draft:
+    needs: [relay, plugin]
+    if: github.event.repository.visibility == 'public' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v0.')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-zip
+          path: dist
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/*.zip
+      - name: Verify provenance and prepare a draft only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          archive="dist/simple-emergency-switch-${GITHUB_REF_NAME#v}-windows-x64.zip"
+          gh attestation verify "$archive" --repo "$GITHUB_REPOSITORY" \
+            --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/check.yml" --deny-self-hosted-runners
+          digest=$(sha256sum "$archive" | cut -d ' ' -f 1)
+          printf '%s\n\n%s\n\nSHA-256: %s\n' 'Windows x64 / OBS Studio 33.0.3' \
+            '模擬警報で切り替えを検証しました。実際の警報による動作は未検証です。防災や避難の判断には使えません。' "$digest" > notes.md
+          gh release create "$GITHUB_REF_NAME" "$archive" --repo "$GITHUB_REPOSITORY" \
+            --draft --verify-tag --title "Simple Emergency Switch $GITHUB_REF_NAME" --notes-file notes.md

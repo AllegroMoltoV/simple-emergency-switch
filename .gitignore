@@ -1,0 +1,8 @@
+node_modules/
+.wrangler/
+build*/
+.deps/
+*.user
+*.log
+.env
+.dev.vars

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>模擬配信 | Simple Emergency Switch</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f8;color:#12233c;font:15px/1.6 system-ui,"Yu Gothic UI",sans-serif}
+main{max-width:850px;margin:auto;padding:26px 22px}
+header,section,.row{display:flex;align-items:center;gap:12px}
+header{justify-content:space-between;font-weight:700;margin-bottom:22px}
+small{font-size:13px;color:#52647b}
+.tag{font:700 12px system-ui;color:#265598;background:#dfeafa;padding:6px 12px;border-radius:6px}
+section{background:#132b49;color:white;justify-content:space-between;border-radius:15px;padding:20px 24px}
+section small{color:#b7cee8}
+h1{font-size:23px;margin:0;display:flex;align-items:center;gap:10px}
+h1:before{content:"";border-radius:100%;width:11px;height:11px;background:#efbc51}
+h1.ok:before{background:#54deb7}
+h2{font-size:16px;margin:0 0 12px}
+article{padding:19px 22px;background:white;border-radius:14px;border:1px solid #dbe2eb;margin-top:15px}
+button{font:inherit;font-weight:650;color:inherit;cursor:pointer;border:1px solid #c4d0de;border-radius:9px;background:#f7f9fc;min-height:49px;flex:1;padding:10px}
+button:not(:disabled):hover{box-shadow:0 0 0 2px #4680b9}
+button:disabled{opacity:.46;cursor:default}
+button:active:not(:disabled){transform:translateY(1px)}
+#warning{color:white;background:#b93328;border-color:#a62b22;flex:1.4}
+#restore,#resume{color:#00664f;background:#e4f8f0}
+p{margin:10px 0 0;color:#52647b;font-size:14px}
+#history{max-height:240px;overflow:auto}
+.entry{padding:10px 0;display:grid;grid-template-columns:110px 1fr auto;gap:10px;border-top:1px solid #e4e9f0;font-variant-numeric:tabular-nums}
+.entry:first-child b{color:#195ba7}
+#detail{color:#d7e5f6}
+#feedback{font-size:14px;color:#754405}
+@media(max-width:620px){main{padding:14px}.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}#warning{grid-column:span 2}section{align-items:start;flex-direction:column;gap:4px}.entry{grid-template-columns:76px auto}.entry small{grid-column:1/-1}article{padding:15px}}
+</style>
+<main>
+<header>Simple Emergency Switch <span class="tag">ローカル試験専用</span></header>
+<section>
+<div><small>模擬サーバー</small><h1 id="status">接続中</h1><div id="detail"></div></div>
+<div><div id="clients"></div><small id="beat"></small></div>
+</section>
+<div id="feedback" role="status"></div>
+<article>
+<h2>模擬電文</h2>
+<div class="row">
+<button id="warning" disabled>警報</button><button id="repeat" disabled>続報</button><button id="forecast" disabled>予報</button><button id="cancel" disabled>取消</button><button id="training" disabled>訓練</button>
+</div>
+<p>「警報」で試験配信の映像が切り替わります。「続報」と「取消」は直前の警報と同じ地震IDを使います。自動で元のシーンに戻りません。</p>
+</article>
+<article>
+<h2>通信障害</h2>
+<div class="row">
+<button id="disconnect" disabled>通信切断</button><button id="restore" disabled>通信復旧</button><button id="pause" disabled>生存通知停止</button><button id="resume" disabled>生存通知再開</button>
+</div>
+<p>通信切断中は再接続も拒否します。生存通知を止めると、最後の生存通知から約120秒後に「監視不可」になります。</p>
+</article>
+<article><h2>操作履歴</h2><div id="history"></div></article>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const buttons=[...document.querySelectorAll('button')];
+const time=at=>new Date(at).toLocaleTimeString('ja-JP',{hour12:false});
+let pending, latest;
+function render(s){
+  el('status').className=s.viewers && s.ready && !s.quiet && !s.offline?'ok':'';
+  el('status').textContent=s.offline?'通信切断中':s.quiet?'生存通知停止中':!s.viewers?'配信待ち':s.ready?'送信できます':'接続中';
+  el('detail').textContent=s.offline?'「通信復旧」で再接続を許可します。':s.quiet?(s.ready?'受信機が生存通知のタイムアウトを待っています。':'「生存通知再開」で通知を再開します。'):!s.viewers?'専用OBSで機能を有効にし、ローカル配信を開始してください。':s.ready?'OBSの「監視中」を確認してください。':'受信機の接続と生存通知を待っています。';
+  el('clients').textContent='中継への接続台数　'+s.viewers+' 台';
+  el('beat').textContent='最後の生存通知　'+(s.lastBeat?time(s.lastBeat):'未受信');
+  for(const b of buttons)b.disabled=!s.enabled.includes(b.id);
+  if(latest===s.history[0]?.at && latest!==undefined)return;
+  latest=s.history[0]?.at;
+  el('history').replaceChildren();
+  if(!s.history.length)el('history').textContent='まだ操作はありません。';
+  for(const row of s.history){
+    const line=document.createElement('div');line.className='entry';
+    for(const [tag,value] of [['small',time(row.at)],['b',el(row.action).textContent],['small',row.id?'地震ID '+row.id+'　 第'+row.serial+'報':'']]){
+      const cell=document.createElement(tag);cell.textContent=value;line.append(cell);
+    }
+    el('history').append(line);
+  }
+  el('history').scrollTop=0;
+}
+async function refresh(action){
+  if(pending && (!action || pending.action))return;
+  const request=pending={action};
+  if(action)el('feedback').textContent='';
+  try{
+    const r=await fetch('/'+(action||'state'),{method:action?'POST':'GET',headers:{'X-Local-Mock':'1'},signal:AbortSignal.timeout(3500)});
+    if(r.status===409){el('feedback').textContent='状態が変わったため送信できませんでした。';return}
+    if(!r.ok)throw Error();
+    const data=await r.json();
+    if(pending===request)render(data);
+  }catch{
+    if(pending!==request)return;
+    el('status').className='';el('status').textContent='未接続';
+    el('detail').textContent='模擬サーバーの起動を確認してください。';
+    el('clients').textContent='';el('beat').textContent='';
+    for(const b of buttons)b.disabled=true;
+  }finally{if(pending===request)pending=null}
+}
+for(const b of buttons)b.onclick=()=>refresh(b.id);
+refresh();setInterval(()=>refresh(),1000);
+</script></html>
