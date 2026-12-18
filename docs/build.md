@@ -16,13 +16,15 @@ cmake --install build-local --config RelWithDebInfo --prefix .tmp/portable
 
 SDK の指定がない場合、[構築設定](../plugin/sdk.cmake) が OBS 33.0.3 と obs-deps 2026-10-23 を取得し、SHA-256 を照合してビルドディレクトリ内で構築する。取得済みの ZIP を使う場合、構成時に `-DSES_ARCHIVES=アーカイブの絶対パス` で保存ディレクトリを指定する。構築済みの SDK を使う場合、CMAKE_PREFIX_PATH に x64 依存、Qt6 x64、libobs のインストール先を順に指定する。
 
-通常版は別のディレクトリで構築する。本番候補の中継に接続するため、模擬警報の検証に使わない。
+すべての構成でMSVCのスタック保護`/GS`を指定する。メモリの不正アクセスを検査する場合、AddressSanitizerを導入済みのVisual Studioを選び、ローカル試験版の構成時に`-DSES_ASAN=ON`を追加する。Visual Studio 2022で検査版のビルドを確認した。2022を使う場合は別のビルドディレクトリで`-G "Visual Studio 17 2022"`を指定する。検査用DLLを読み込む専用OBSから、対応するx64版ASanランタイムを参照できるようにする。
+
+通常版は別のディレクトリで構築する。本番中継に接続するため、模擬警報の検証に使わない。
 
 ```powershell
 cmake -S . -B build -G "Visual Studio 18 2026" -A x64 -DSES_LOCAL=OFF
 cmake --build build --config Release
 cmake --install build --config Release --prefix build/package
-./tools/package.ps1 -Package build/package -Archive build/simple-emergency-switch-0.1.0-windows-x64.zip
+./tools/package.ps1 -Package build/package -Archive build/simple-emergency-switch-0.1.1-windows-x64.zip
 ```
 
 通常版の出力先には空のディレクトリを使う。PowerShell 7で実行する。検査では本番接続先、同梱物、原本と翻訳・ライセンスの一致、圧縮前後の全ファイルのハッシュを照合する。既存のZIPを上書きしない。
