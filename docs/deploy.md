@@ -62,7 +62,7 @@ relay/node_modules/.bin/wrangler.cmd delete simple-emergency-switch-test --confi
 
 観測専用プロセスを停止し、WorkerのシークレットとPCのプロセス環境変数に同じ送信用の`FEED_TOKEN`を設定する。値に暗号学的乱数32バイトを小文字の16進数で表した64文字を使う。`node relay/observe.mjs <ログのパス> --publish`で本番の`wss://eew.a11v.dev/feed`に接続する。模擬上流や試験用トークンを使わない。
 
-通常版の設定は workers.dev とプレビューを無効にしている。デプロイだけでは `eew.a11v.dev` に接続できない。[公開前の課題](poc-findings.md) を解消し、経路と DNS に対する別の承認を受けてから本番用の設定を適用する。
+通常版の設定でworkers.devとプレビューを無効にしている。本番ではCloudflareの独自ドメイン`eew.a11v.dev`をWorkerに関連付けている。初回構築時にWorkerのデプロイだけで独自ドメインを作成できない。DNSと経路の変更前に対象を確認し、承認を得る。
 
 ```powershell
 npm --prefix relay run deploy
@@ -76,7 +76,7 @@ Cloudflareの[請求画面](https://developers.cloudflare.com/billing/manage/bil
 
 接続の急増や追加料金の見込みが生じたら、運営者が公開を止める。Worker内の回数制限でWorker自体への要求を止めることはできない。対象のホストだけを経路の手前で遮断し、ほかのサービスに影響しないことを確認する。
 
-1. 自宅PCの送信を止め、ログオン時の再起動も止める。送信資格の漏えい時にPCの停止だけで対処しない。
+1. 自宅PCの送信を止め、ログオン時の再起動も止める。タスクの停止後にNode.jsの子プロセスが残る場合がある。実行コマンドとログのパスを照合し、対象の送信プロセスだけを終了する。送信資格の漏えい時にPCの停止だけで対処しない。
 2. 対象Workerの`FEED_TOKEN`を削除し、[DOの即時更新](https://developers.cloudflare.com/durable-objects/deployments/durable-objects-code-updates/)を適用する。新規接続を拒否し、再初期化した中継が既存の接続を閉じる。設定の伝播中に古い接続が残る可能性がある。
 3. 既存接続の終了、新規接続の拒否、利用量の推移を確認する。終了を確認できない間に経路を戻さない。
 4. 原因を取り除いた後、新しい鍵をWorkerと自宅PCに設定する。旧鍵を復元しない。再初期化時に中継が既存の送信接続の鍵の指紋を照合し、一致しない接続を閉じる。
