@@ -56,7 +56,9 @@ jobs:
           ./tools/package.ps1 -Package build/package -Archive $archive
           "archive=$archive" >> $env:GITHUB_OUTPUT
       - name: Verify the installed module in an isolated OBS profile
-        if: github.event_name == 'push' || inputs.obs_test
+        if: >-
+          github.event_name == 'push' || inputs.obs_test ||
+          (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
         env:
           SES_RUNNER: ${{ runner.environment }}
           ARCHIVE: ${{ steps.package.outputs.archive }}
