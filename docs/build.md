@@ -24,7 +24,7 @@ SDK の指定がない場合、[構築設定](../plugin/sdk.cmake) が OBS 33.0.
 cmake -S . -B build -G "Visual Studio 18 2026" -A x64 -DSES_LOCAL=OFF
 cmake --build build --config Release
 cmake --install build --config Release --prefix build/package
-./tools/package.ps1 -Package build/package -Archive build/simple-emergency-switch-0.1.1-windows-x64.zip
+./tools/package.ps1 -Package build/package -Archive build/simple-emergency-switch-0.1.2-windows-x64.zip
 ```
 
 通常版の出力先には空のディレクトリを使う。PowerShell 7で実行する。検査では本番接続先、同梱物、原本と翻訳・ライセンスの一致、圧縮前後の全ファイルのハッシュを照合する。既存のZIPを上書きしない。

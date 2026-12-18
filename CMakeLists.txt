@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(simple-emergency-switch VERSION 0.1.1 LANGUAGES C CXX)
+project(simple-emergency-switch VERSION 0.1.2 LANGUAGES C CXX)
 option(SES_ASAN "Enable AddressSanitizer for local testing" OFF)
 option(SES_LOCAL "Use local relay on loopback" OFF)
 option(SES_REMOTE_TEST "Use only the authenticated workers.dev test relay" OFF)
