@@ -1,10 +1,14 @@
 # Simple Emergency Switch
 
+[![a11v lab](https://a11v.dev/badge.svg)](https://a11v.dev/simple-emergency-switch)
+
 配信中に緊急地震速報（警報）を受け取ると、OBSの映像を事前に選んだシーンに自動で切り替えます。
 
 たとえば、カメラを映しているシーンから「離席中」の画面に切り替えられます。揺れに反応する様子や声から、視聴者に住んでいる地域を推測されるリスクを減らすためのプラグインです。
 
 ![模擬警報で配信中の映像から離席中の映像に切り替わる様子](.soko-kun/image.gif)
+
+[配信プラグイン倉庫くん](https://soko-kun.a11v.dev/plugins/allegromoltov/simple-emergency-switch) にも掲載しています。
 
 ## 使う前に
 
@@ -94,3 +98,11 @@ Windowsの設定に応じて通知音が鳴ります。画面キャプチャに�
 
 - 0.1.2で倉庫くんの掲載名を「シンプル緊急事態スイッチ / Simple Emergency Switch」に変更しました。プラグインの動作は0.1.1と同じです。
 - 0.1.1で配信中のシーン切り替えと監視状態の表示に対応しました。Windows x64用の試作版です。
+
+---
+
+<img src="https://raw.githubusercontent.com/AllegroMoltoV/a11v-dev/main/site/assets/logo-on-light.svg#gh-light-mode-only" alt="a11v lab" width="120"><img src="https://raw.githubusercontent.com/AllegroMoltoV/a11v-dev/main/site/assets/logo-on-dark.svg#gh-dark-mode-only" alt="a11v lab" width="120">
+
+by [a11v lab](https://a11v.dev/simple-emergency-switch).
+
+a11v lab のロゴは、このリポジトリのライセンスの対象外です。
