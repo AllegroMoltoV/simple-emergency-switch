@@ -12,10 +12,10 @@ export function wolfx(id, serial = 1, kind = 'warning') {
     isCancel: kind === 'cancel' };
 }
 
-export async function simulator(port = 8787, log = console.log) {
+export async function simulator(port = 8787, log = console.log, external = false) {
   const html = readFileSync(new URL('./simulator.html', import.meta.url));
   const origin = 'http://127.0.0.1:' + (port+2);
-  const app = await start(port, { log }, true);
+  const app = await start(port, { log }, true, external);
   const { clients, server, stats } = app.source;
   const history = [];
   let seq = Date.now()*10, current, serial = 0, quiet = false, lastBeat, timer;
@@ -110,7 +110,7 @@ export async function simulator(port = 8787, log = console.log) {
     await once(http, 'listening');
     await snapshot();
   } catch (e) { await close(); throw e; }
-  return { origin, close };
+  return { origin, close, app };
 }
 
 if (import.meta.main) {

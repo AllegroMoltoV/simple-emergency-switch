@@ -7,7 +7,7 @@ import { receive } from './receiver.mjs';
 
 const { Miniflare, convertV4MiniflareOptions } = createRequire(new URL('../relay/package.json', import.meta.url))('miniflare');
 
-export async function start(port = 8787, options = {}, simulation = false) {
+export async function start(port = 8787, options = {}, simulation = false, external = false) {
   const source = mock(port + 1, simulation);
   await once(source.http, 'listening');
   const token = randomBytes(32).toString('hex');
@@ -35,7 +35,7 @@ export async function start(port = 8787, options = {}, simulation = false) {
   try { await mf.ready; }
   catch (err) { source.close(); await mf.dispose(); throw err; }
   const launch = () => receive({ feed, token, source: 'ws://127.0.0.1:' + (port+1) + '/ws', ...options });
-  const stop = launch();
+  const stop = external ? () => {} : launch();
   async function status() {
     const hub = await mf.getDurableObjectNamespace('HUB');
     return (await hub.get(hub.idFromName('national')).fetch('https://internal/status')).json();
