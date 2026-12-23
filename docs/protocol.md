@@ -7,11 +7,11 @@
 | ローカル | `ws://127.0.0.1:8787/ws` | ループバックの模擬上流 |
 | Cloudflare 試験用 | 試験 Worker の `/ws` | 試験専用の MockSource |
 | PC受信機の試験 | 試験Workerの`/ws` | `wss://ws-api.wolfx.jp/jma_eew`または模擬上流 |
-| 本番候補 | `wss://eew.a11v.dev/ws` | PC受信機を経由して`wss://ws-api.wolfx.jp/jma_eew` |
+| 本番 | `wss://eew.a11v.dev/ws` | 受信機を経由して`wss://ws-api.wolfx.jp/jma_eew` |
 
 本番候補の DNS と経路を設定していない。通信には WebSocket のテキストメッセージを使う。1 通に UTF-8 の JSON オブジェクトを 1 個収める。OBS からアプリケーションのメッセージを送らない。試験用WorkerだけがOBSに認証を求める。
 
-## PC受信機の専用接続
+## 受信機の専用接続
 
 本番用とPC受信機の試験用の`/ws`で、同じ接続元IPの同時受信接続を5件までに制限する。新規接続の試行をCloudflareの拠点ごとに10秒間に25回を目安に制限する。接続元別の制限を超えるとHTTP 429を返す。全体の100枠に空きがない場合、HTTP 503を返す。OBSは待ち時間を延ばして再接続する。これらの受信制限を送信専用の`/feed`に適用しない。
 
@@ -19,11 +19,11 @@
 
 | 向き | type | 内容 |
 |---|---|---|
-| 中継からPC | demand | activeで受信の要否を知らせる。PC接続時、購読の開始・終了時、stateへの応答時に送る。 |
-| PCから中継 | state | readyで生存通知に基づく受信状態を知らせる。状態変化時と20秒ごとに送る。 |
-| PCから中継 | warning | id、time、serialの文字列にEventID、AnnouncedTime、Serialを入れる。 |
+| 中継から受信機 | demand | activeで受信の要否を知らせる。受信機の接続時、購読の開始・終了時、stateへの応答時に送る。 |
+| 受信機から中継 | state | readyで生存通知に基づく受信状態を知らせる。状態変化時と20秒ごとに送る。 |
+| 受信機から中継 | warning | id、time、serialの文字列にEventID、AnnouncedTime、Serialを入れる。 |
 
-PCは30秒間demandが届かなければ再接続する。中継でも最後のstateから30秒が経過した接続の警報を拒否する。PC接続時の初期状態を監視不可とする。
+受信機は30秒間demandが届かなければ再接続する。中継でも最後のstateから30秒が経過した接続の警報を拒否する。受信機の接続時の初期状態を監視不可とする。
 
 `jma_eew`でIssue.Statusが「通常」、isWarnがtrue、isTrainingとisCancelがともにfalseの電文だけを扱う。Serialに正の安全な整数を要求する。中継で日本標準時の発表時刻を検査し、30秒より古い通知と5秒を超えて未来の通知を除く。同じ地震IDを24時間記憶する。
 
@@ -43,8 +43,8 @@ PCは30秒間demandが届かなければ再接続する。中継でも最後のs
 
 | 項目 | 型と意味 |
 |---|---|
-| event_id | 14 桁の数字からなる文字列。PC受信機のEventIDまたはP2P地震情報のissue.eventId。時刻の計算に使わない。 |
-| issued_at | T0。PC受信機のAnnouncedTimeまたはP2P地震情報のissue.timeを日本標準時として UTC に変換。気象庁の公式発表時刻と一致する保証はない。秒単位の原文にミリ秒 000 を補う。 |
+| event_id | 14 桁の数字からなる文字列。受信機のEventIDまたはP2P地震情報のissue.eventId。時刻の計算に使わない。 |
+| issued_at | T0。受信機のAnnouncedTimeまたはP2P地震情報のissue.timeを日本標準時として UTC に変換。気象庁の公式発表時刻と一致する保証はない。秒単位の原文にミリ秒 000 を補う。 |
 | received_at | T1。中継が上流のメッセージを受信した時刻。 |
 | sent_at | T2。中継で一斉送信用の通知を組み立てた時刻。個別のソケットへの書込み完了時刻とは異なる。 |
 
