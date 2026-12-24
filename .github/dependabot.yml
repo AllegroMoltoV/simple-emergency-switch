@@ -1,10 +1,22 @@
 version: 2
 updates:
-  - package-ecosystem: "github-actions"
-    directory: "/"
+  - package-ecosystem: github-actions
+    directory: /
     schedule:
-      interval: "monthly"
-  - package-ecosystem: "npm"
-    directory: "/relay"
+      interval: weekly
+    open-pull-requests-limit: 1
+    groups:
+      all:
+        applies-to: version-updates
+        patterns:
+          - '*'
+  - package-ecosystem: npm
+    directory: /relay
     schedule:
-      interval: "monthly"
+      interval: weekly
+    open-pull-requests-limit: 1
+    groups:
+      all:
+        applies-to: version-updates
+        patterns:
+          - '*'
