@@ -105,4 +105,4 @@ Windowsの設定に応じて通知音が鳴ります。画面キャプチャに�
 
 by [a11v lab](https://a11v.dev/simple-emergency-switch).
 
-a11v lab のロゴは、このリポジトリのライセンスの対象外です。
+a11v lab のロゴは、このリポジトリのライセンスの対象外です。 / The a11v lab logo is not covered by this repository's license.
